@@ -55,19 +55,19 @@ $('backupPreview').rows=18;
 $('backupPreview').className='w-full resize-y rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-200';
 const backupHistoryPanel=document.createElement('section');
 backupHistoryPanel.id='backupHistoryPanel';
-backupHistoryPanel.className='hidden mt-3 space-y-3 rounded-xl border border-emerald-500/30 bg-slate-900/80 p-3';
+backupHistoryPanel.className='space-y-3 rounded-xl border border-emerald-500/30 bg-slate-900/80 p-3';
 const backupHistoryTitle=document.createElement('h3');
 backupHistoryTitle.className='text-sm font-extrabold text-emerald-300';
 backupHistoryTitle.textContent='Riwayat Backup Laporan Lengkap';
 backupHistoryPanel.append(backupHistoryTitle,backupHeaderActions,backupList,$('backupPreviewWrap'));
-$('createReportBackup').closest('section').append(backupHistoryPanel);
-backupDialog.remove();
+backupDialogHeader.remove();
+backupDialog.append(backupHistoryPanel);
 function backupDateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?String(value||'Waktu tidak diketahui'):new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',hour12:false,timeZone:'Asia/Makassar'}).format(d)+' WITA'}
 function reportBackupName(item){if(item.name)return item.name;const d=new Date(item.createdAt);return `Laporan (${Number.isNaN(d.getTime())?'tanggal tidak diketahui':new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Makassar'}).format(d)})`}
 $('createReportBackup').textContent='☁️ Simpan Backup Lengkap';
-$('createReportBackup').addEventListener('click',async()=>{if(!navigator.onLine)return toast('Backup cloud memerlukan koneksi internet.');const button=$('createReportBackup');button.disabled=true;button.textContent='Menyimpan...';try{const now=new Date(),createdAt=now.toISOString(),dateLabel=new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Makassar'}).format(now),name=`Laporan (${dateLabel})`,report=clipboardHeader()+updateReports().fullText,randomId=typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`,backupId=`${createdAt.replace(/[:.]/g,'-')}-${randomId}`;await reportBackupsRef.child(backupId).set({createdAt,name,report,unitCount:units.length,backupId});toast(`${name} berhasil disimpan.`);if(!backupHistoryPanel.classList.contains('hidden'))await loadReportBackups()}catch(err){toast('Backup gagal disimpan. Periksa koneksi atau izin Firebase.')}finally{button.disabled=false;button.textContent='☁️ Simpan Backup Lengkap'}});
-$('openReportBackups').addEventListener('click',()=>{const willOpen=backupHistoryPanel.classList.contains('hidden');backupHistoryPanel.classList.toggle('hidden',!willOpen);$('openReportBackups').textContent=willOpen?'Tutup Riwayat':'Riwayat Backup';if(willOpen){loadReportBackups();backupHistoryPanel.scrollIntoView({behavior:'smooth',block:'nearest'})}});
-closeBackupDialogButton.addEventListener('click',()=>{backupHistoryPanel.classList.add('hidden');$('openReportBackups').textContent='Riwayat Backup'});
+$('createReportBackup').addEventListener('click',async()=>{if(!navigator.onLine)return toast('Backup cloud memerlukan koneksi internet.');const button=$('createReportBackup');button.disabled=true;button.textContent='Menyimpan...';try{const now=new Date(),createdAt=now.toISOString(),dateLabel=new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Makassar'}).format(now),name=`Laporan (${dateLabel})`,report=clipboardHeader()+updateReports().fullText,randomId=typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`,backupId=`${createdAt.replace(/[:.]/g,'-')}-${randomId}`;await reportBackupsRef.child(backupId).set({createdAt,name,report,unitCount:units.length,backupId});toast(`${name} berhasil disimpan.`);if(backupDialog.open)await loadReportBackups()}catch(err){toast('Backup gagal disimpan. Periksa koneksi atau izin Firebase.')}finally{button.disabled=false;button.textContent='☁️ Simpan Backup Lengkap'}});
+$('openReportBackups').addEventListener('click',()=>{if(backupDialog.open)return;backupDialog.showModal();loadReportBackups()});
+closeBackupDialogButton.addEventListener('click',()=>backupDialog.close());
 async function loadReportBackups(preserveSelection=false){
   const list=$('backupList');
   list.innerHTML='<p class="rounded-xl border border-slate-700 bg-slate-950 p-4 text-center text-sm text-slate-400">Memuat riwayat backup...</p>';
