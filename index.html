@@ -40,8 +40,9 @@ clearReportBackupsButton.className='rounded-lg border border-rose-500/50 bg-rose
 clearReportBackupsButton.textContent='Hapus Semua';
 const backupHeaderActions=document.createElement('div');
 backupHeaderActions.className='flex items-center justify-between gap-2';
-backupHeaderActions.append(clearReportBackupsButton,$('closeBackupDialog'));
-$('closeBackupDialog').className='rounded-lg bg-slate-700 px-4 py-2 text-xs font-semibold';
+const closeBackupDialogButton=$('closeBackupDialog');
+closeBackupDialogButton.className='rounded-lg bg-slate-700 px-4 py-2 text-xs font-semibold';
+backupHeaderActions.append(clearReportBackupsButton,closeBackupDialogButton);
 backupDialogHeader.append(backupHeaderActions);
 const backupList=$('backupList');
 backupList.className='space-y-2.5';
