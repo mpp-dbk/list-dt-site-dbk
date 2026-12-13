@@ -1,5 +1,5 @@
-const CACHE = 'list-dt-site-dbk-v11';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'list-dt-site-dbk-v12';
+const APP_SHELL = ['./', './index.html', './backup-history.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 function applyMobileFix(response) {
   if (!response || !response.ok) return response;

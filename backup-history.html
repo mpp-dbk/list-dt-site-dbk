@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>Riwayat Backup Laporan — SITE DBK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}</script>
+  <style>
+    html,body{min-height:100%;margin:0}
+    body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+    button,textarea{font-size:16px!important;touch-action:manipulation}
+  </style>
+</head>
+<body class="bg-slate-950 font-sans text-slate-100 antialiased">
+  <main class="mx-auto min-h-screen w-full max-w-2xl px-3 py-4 sm:px-5">
+    <header class="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <div>
+        <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">LIST DT · SITE DBK</p>
+        <h1 class="mt-1 text-lg font-extrabold">Riwayat Backup Laporan</h1>
+        <p class="mt-1 text-xs text-slate-400">Urutan tanggal dan waktu terbaru ke terlama · WITA</p>
+      </div>
+      <a href="./" class="shrink-0 rounded-lg bg-slate-700 px-3 py-2 text-xs font-semibold text-white">Kembali</a>
+    </header>
+
+    <section class="space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-emerald-300">Semua Backup</h2>
+        <div class="flex gap-2">
+          <span id="backupCount" class="rounded-full border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300">Memuat...</span>
+          <button id="clearBackups" class="rounded-lg border border-rose-500/40 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-300 disabled:opacity-40" disabled>Hapus Semua</button>
+        </div>
+      </div>
+      <div id="backupList" class="space-y-2.5">
+        <p class="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center text-sm text-slate-400">Memuat riwayat backup...</p>
+      </div>
+    </section>
+
+    <section id="previewWrap" class="mt-4 hidden rounded-2xl border border-amber-500/30 bg-slate-900 p-3 sm:p-4">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="previewTitle" class="text-sm font-bold text-amber-300">Laporan lengkap</h2>
+          <p id="previewDate" class="mt-1 text-[11px] text-slate-400"></p>
+        </div>
+        <button id="copyBackup" class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white">Salin Laporan</button>
+      </div>
+      <textarea id="preview" readonly rows="20" class="w-full resize-y rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-200"></textarea>
+    </section>
+  </main>
+  <div id="toast" class="fixed bottom-4 left-1/2 z-10 hidden -translate-x-1/2 rounded-full border border-emerald-500/40 bg-slate-800 px-4 py-2 text-xs text-white shadow-xl"></div>
+  <script>
+    firebase.initializeApp({databaseURL:'https://database-d201a-default-rtdb.firebaseio.com'});
+    const backupsRef=firebase.database().ref('dt-dbks/reportBackups');
+    const $=id=>document.getElementById(id);
+    let rows=[],selectedReport='';
+    let toastTimer;
+    function toast(message){$('toast').textContent=message;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2600)}
+    function timestamp(item){const time=Date.parse(item.createdAt||'');return Number.isFinite(time)?time:0}
+    function formatDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?'Waktu tidak diketahui':new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeStyle:'medium',hour12:false,timeZone:'Asia/Makassar'}).format(date)+' WITA'}
+    function renderBackups(){
+      $('backupCount').textContent=`${rows.length} backup`;
+      $('clearBackups').disabled=!rows.length;
+      if(!rows.length){$('backupList').innerHTML='<div class="rounded-2xl border border-dashed border-slate-700 bg-slate-900 p-7 text-center"><b class="block text-sm text-slate-300">Belum ada backup</b><span class="mt-1 block text-xs text-slate-500">Backup laporan lengkap akan muncul di halaman ini.</span></div>';return}
+      $('backupList').innerHTML=rows.map((item,index)=>`<article class="flex flex-col gap-3 rounded-2xl border ${item.id===selectedId?'border-emerald-400/60 bg-emerald-950/20':'border-slate-800 bg-slate-900'} p-4 sm:flex-row sm:items-center sm:justify-between"><div class="min-w-0"><b class="text-sm font-bold text-emerald-300">Backup #${index+1}</b><p class="mt-1 text-xs text-slate-200">${escapeHtml(formatDate(item.createdAt))}</p><p class="mt-1 text-[11px] text-slate-500">${Number(item.unitCount)||0} unit</p></div><div class="flex shrink-0 gap-2"><button data-open="${escapeHtml(item.id)}" class="flex-1 rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white sm:flex-none">Buka Laporan</button><button data-delete="${escapeHtml(item.id)}" class="rounded-lg border border-rose-500/30 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-300">Hapus</button></div></article>`).join('');
+    }
+    function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
+    async function loadBackups(){
+      $('backupList').innerHTML='<p class="rounded-xl border border-slate-800 bg-slate-900 p-4 text-center text-sm text-slate-400">Memuat riwayat backup...</p>';
+      if(!navigator.onLine){$('backupCount').textContent='Offline';$('backupList').innerHTML='<p class="rounded-xl border border-rose-500/30 bg-rose-950/30 p-4 text-center text-sm text-rose-300">Koneksi internet diperlukan untuk memuat backup cloud.</p>';return}
+      try{
+        const snapshot=await backupsRef.once('value');
+        rows=[];
+        snapshot.forEach(child=>rows.push({id:child.key,...(child.val()||{})}));
+        rows.sort((a,b)=>timestamp(b)-timestamp(a)||String(b.id).localeCompare(String(a.id)));
+        renderBackups();
+      }catch(error){
+        $('backupCount').textContent='Gagal memuat';
+        $('backupList').innerHTML='<p class="rounded-xl border border-rose-500/30 bg-rose-950/30 p-4 text-center text-sm text-rose-300">Gagal memuat backup. Periksa koneksi atau izin Firebase.</p>';
+      }
+    }
+    let selectedId='';
+    $('backupList').addEventListener('click',async event=>{
+      const openButton=event.target.closest('[data-open]');
+      if(openButton){
+        const item=rows.find(row=>row.id===openButton.dataset.open);
+        if(!item)return;
+        selectedId=item.id;
+        selectedReport=String(item.report||'');
+        $('previewTitle').textContent=`Laporan lengkap · Backup #${rows.indexOf(item)+1}`;
+        $('previewDate').textContent=formatDate(item.createdAt);
+        $('preview').value=selectedReport;
+        $('previewWrap').classList.remove('hidden');
+        renderBackups();
+        return;
+      }
+      const deleteButton=event.target.closest('[data-delete]');
+      if(!deleteButton)return;
+      const item=rows.find(row=>row.id===deleteButton.dataset.delete);
+      if(!item||!confirm('Hapus backup laporan ini? Tindakan ini tidak dapat dibatalkan.'))return;
+      deleteButton.disabled=true;
+      try{await backupsRef.child(item.id).remove();if(selectedId===item.id){selectedId='';selectedReport='';$('previewWrap').classList.add('hidden')}toast('Backup dihapus.');await loadBackups()}
+      catch(error){deleteButton.disabled=false;toast('Gagal menghapus backup. Periksa koneksi atau izin Firebase.')}
+    });
+    $('copyBackup').addEventListener('click',async()=>{
+      if(!selectedReport)return;
+      try{await navigator.clipboard.writeText(selectedReport)}
+      catch(error){const field=$('preview');field.focus();field.select();document.execCommand('copy')}
+      toast('Laporan disalin ke clipboard.');
+    });
+    $('clearBackups').addEventListener('click',async()=>{
+      if(!confirm('Hapus semua riwayat backup laporan? Tindakan ini tidak dapat dibatalkan.'))return;
+      $('clearBackups').disabled=true;
+      try{await backupsRef.remove();selectedId='';selectedReport='';$('previewWrap').classList.add('hidden');toast('Semua riwayat backup dihapus.');await loadBackups()}
+      catch(error){$('clearBackups').disabled=false;toast('Gagal menghapus riwayat backup. Periksa koneksi atau izin Firebase.')}
+    });
+    loadBackups();
+  </script>
+</body>
+</html>
