@@ -1,4 +1,4 @@
-const CACHE = 'list-dt-site-dbk-v4';
+const CACHE = 'list-dt-site-dbk-v5';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 function applyMobileFix(response) {
@@ -32,8 +32,6 @@ self.addEventListener('fetch', event => {
   if (url.origin === self.location.origin) {
     const isAppPage = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
     if (isAppPage) {
-      // Always check the deployed page first, so edits to index.html appear without
-      // waiting for an old app-shell cache entry to expire.
       event.respondWith(fetch(req).then(response => {
         if (response.ok) caches.open(CACHE).then(cache => cache.put(req, response.clone()));
         return applyMobileFix(response);
