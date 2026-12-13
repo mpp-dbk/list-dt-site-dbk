@@ -1,4 +1,4 @@
-const CACHE = 'list-dt-site-dbk-v6';
+const CACHE = 'list-dt-site-dbk-v7';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 function applyMobileFix(response) {
