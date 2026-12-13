@@ -61,11 +61,12 @@
     function toast(message){$('toast').textContent=message;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2600)}
     function timestamp(item){const time=Date.parse(item.createdAt||'');return Number.isFinite(time)?time:0}
     function formatDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?'Waktu tidak diketahui':new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeStyle:'medium',hour12:false,timeZone:'Asia/Makassar'}).format(date)+' WITA'}
+    function reportName(item){if(item.name)return item.name;const date=new Date(item.createdAt);return `Laporan (${Number.isNaN(date.getTime())?'tanggal tidak diketahui':new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Makassar'}).format(date)})`}
     function renderBackups(){
       $('backupCount').textContent=`${rows.length} backup`;
       $('clearBackups').disabled=!rows.length;
       if(!rows.length){$('backupList').innerHTML='<div class="rounded-2xl border border-dashed border-slate-700 bg-slate-900 p-7 text-center"><b class="block text-sm text-slate-300">Belum ada backup</b><span class="mt-1 block text-xs text-slate-500">Backup laporan lengkap akan muncul di halaman ini.</span></div>';return}
-      $('backupList').innerHTML=rows.map((item,index)=>`<article class="flex flex-col gap-3 rounded-2xl border ${item.id===selectedId?'border-emerald-400/60 bg-emerald-950/20':'border-slate-800 bg-slate-900'} p-4 sm:flex-row sm:items-center sm:justify-between"><div class="min-w-0"><b class="text-sm font-bold text-emerald-300">Backup #${index+1}</b><p class="mt-1 text-xs text-slate-200">${escapeHtml(formatDate(item.createdAt))}</p><p class="mt-1 text-[11px] text-slate-500">${Number(item.unitCount)||0} unit</p></div><div class="flex shrink-0 gap-2"><button data-open="${escapeHtml(item.id)}" class="flex-1 rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white sm:flex-none">Buka Laporan</button><button data-delete="${escapeHtml(item.id)}" class="rounded-lg border border-rose-500/30 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-300">Hapus</button></div></article>`).join('');
+      $('backupList').innerHTML=rows.map(item=>`<article class="flex flex-col gap-3 rounded-2xl border ${item.id===selectedId?'border-emerald-400/60 bg-emerald-950/20':'border-slate-800 bg-slate-900'} p-4 sm:flex-row sm:items-center sm:justify-between"><div class="min-w-0"><b class="text-sm font-bold text-emerald-300">${escapeHtml(reportName(item))}</b><p class="mt-1 text-xs text-slate-200">${escapeHtml(formatDate(item.createdAt))}</p><p class="mt-1 text-[11px] text-slate-500">${Number(item.unitCount)||0} unit</p></div><div class="flex shrink-0 gap-2"><button data-open="${escapeHtml(item.id)}" class="flex-1 rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white sm:flex-none">Buka Laporan</button><button data-delete="${escapeHtml(item.id)}" class="rounded-lg border border-rose-500/30 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-300">Hapus</button></div></article>`).join('');
     }
     function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
     async function loadBackups(){
@@ -90,7 +91,7 @@
         if(!item)return;
         selectedId=item.id;
         selectedReport=String(item.report||'');
-        $('previewTitle').textContent=`Laporan lengkap · Backup #${rows.indexOf(item)+1}`;
+        $('previewTitle').textContent=reportName(item);
         $('previewDate').textContent=formatDate(item.createdAt);
         $('preview').value=selectedReport;
         $('previewWrap').classList.remove('hidden');
