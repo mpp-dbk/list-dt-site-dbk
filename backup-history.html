@@ -75,7 +75,7 @@
       try{
         const snapshot=await backupsRef.once('value');
         rows=[];
-        snapshot.forEach(child=>rows.push({id:child.key,...(child.val()||{})}));
+        snapshot.forEach(child=>{rows.push({id:child.key,...(child.val()||{})})});
         rows.sort((a,b)=>timestamp(b)-timestamp(a)||String(b.id).localeCompare(String(a.id)));
         renderBackups();
       }catch(error){
