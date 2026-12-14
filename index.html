@@ -28,7 +28,6 @@ $('list').addEventListener('change',async e=>{const c=e.target.closest('[data-ac
 
 const backupDialog=$('backupDialog');
 backupDialog.className='w-[min(96vw,560px)] max-h-[90dvh] overflow-y-auto rounded-2xl border border-emerald-500/40 bg-slate-900 p-4 text-slate-100 shadow-2xl';
-let selectedBackupText='',selectedBackupId='';
 const backupDialogHeader=backupDialog.querySelector('.mb-3');
 backupDialogHeader.className='sticky top-0 z-10 -mx-4 -mt-4 mb-4 flex flex-col gap-3 border-b border-slate-700 bg-slate-900/95 p-4 backdrop-blur';
 backupDialogHeader.querySelector('h2').className='text-base font-extrabold text-emerald-300';
@@ -53,20 +52,15 @@ backupList.className='space-y-2.5';
 $('backupPreviewWrap').className='hidden mt-3 space-y-3 rounded-xl border border-amber-500/30 bg-slate-950/70 p-3';
 $('backupPreview').rows=18;
 $('backupPreview').className='w-full resize-y rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-200';
-const backupPreviewActions=$('backupPreviewWrap').querySelector('.flex.items-center.justify-between');
-const closeBackupPreviewButton=document.createElement('button');
-closeBackupPreviewButton.id='closeBackupPreview';
-closeBackupPreviewButton.className='rounded-lg bg-slate-700 px-3 py-2 text-xs font-semibold';
-closeBackupPreviewButton.textContent='Tutup Laporan';
-backupPreviewActions.append(closeBackupPreviewButton);
 const backupHistoryPanel=document.createElement('section');
 backupHistoryPanel.id='backupHistoryPanel';
 backupHistoryPanel.className='space-y-3 rounded-xl border border-emerald-500/30 bg-slate-900/80 p-3';
 const backupHistoryTitle=document.createElement('h3');
 backupHistoryTitle.className='text-sm font-extrabold text-emerald-300';
 backupHistoryTitle.textContent='Riwayat Backup Laporan Lengkap';
-backupHistoryPanel.append(backupHistoryTitle,backupHeaderActions,backupList,$('backupPreviewWrap'));
+backupHistoryPanel.append(backupHistoryTitle,backupHeaderActions,backupList);
 backupDialogHeader.remove();
+$('backupPreviewWrap').remove();
 backupDialog.append(backupHistoryPanel);
 function backupDateLabel(value){const d=new Date(value);return Number.isNaN(d.getTime())?String(value||'Waktu tidak diketahui'):new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',hour12:false,timeZone:'Asia/Makassar'}).format(d)+' WITA'}
 function reportBackupName(item){if(item.name)return item.name;const d=new Date(item.createdAt);return `Laporan (${Number.isNaN(d.getTime())?'tanggal tidak diketahui':new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Makassar'}).format(d)})`}
@@ -74,11 +68,10 @@ $('createReportBackup').textContent='☁️ Simpan Backup Lengkap';
 $('createReportBackup').addEventListener('click',async()=>{if(!navigator.onLine)return toast('Backup cloud memerlukan koneksi internet.');const button=$('createReportBackup');button.disabled=true;button.textContent='Menyimpan...';try{const now=new Date(),createdAt=now.toISOString(),dateLabel=new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Makassar'}).format(now),name=`Laporan (${dateLabel})`,report=clipboardHeader()+updateReports().fullText,randomId=typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`,backupId=`${createdAt.replace(/[:.]/g,'-')}-${randomId}`;await reportBackupsRef.child(backupId).set({createdAt,name,report,unitCount:units.length,backupId});toast(`${name} berhasil disimpan.`);if(backupDialog.open)await loadReportBackups()}catch(err){toast('Backup gagal disimpan. Periksa koneksi atau izin Firebase.')}finally{button.disabled=false;button.textContent='☁️ Simpan Backup Lengkap'}});
 $('openReportBackups').addEventListener('click',()=>{if(backupDialog.open)return;backupDialog.showModal();loadReportBackups()});
 closeBackupDialogButton.addEventListener('click',()=>backupDialog.close());
-async function loadReportBackups(preserveSelection=false){
+async function loadReportBackups(){
   const list=$('backupList');
   list.innerHTML='<p class="rounded-xl border border-slate-700 bg-slate-950 p-4 text-center text-sm text-slate-400">Memuat riwayat backup...</p>';
   backupHistoryCount.textContent='Memuat backup...';
-  if(!preserveSelection){$('backupPreviewWrap').classList.add('hidden');selectedBackupText='';selectedBackupId=''}
   if(!navigator.onLine){
     backupHistoryCount.textContent='Offline';
     list.innerHTML='<p class="rounded-xl border border-rose-500/30 bg-rose-950/30 p-4 text-center text-sm text-rose-300">Koneksi internet diperlukan untuk membuka backup cloud.</p>';
@@ -95,18 +88,31 @@ async function loadReportBackups(preserveSelection=false){
       list.innerHTML='<div class="rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-6 text-center"><b class="block text-sm text-slate-300">Belum ada backup</b><span class="mt-1 block text-xs text-slate-500">Backup laporan lengkap yang dibuat akan muncul di sini.</span></div>';
       return;
     }
-    list.innerHTML=rows.map((item,index)=>`<article class="flex flex-col gap-3 rounded-xl border ${selectedBackupId===item.id?'border-sky-400/70 bg-sky-950/30':index===0?'border-emerald-400/70 bg-gradient-to-r from-emerald-950/70 via-slate-900 to-slate-900 shadow-lg shadow-emerald-950/30':'border-slate-700 bg-slate-950/80'} p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><b class="text-sm font-bold ${index===0?'text-emerald-200':'text-slate-200'}">${esc(reportBackupName(item))}</b>${index===0?'<span class="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-300">Terbaru</span>':''}${selectedBackupId===item.id?'<span class="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300">Sedang dibuka</span>':''}</div><span class="mt-1 block text-xs text-slate-300">${esc(backupDateLabel(item.createdAt))}</span><span class="mt-1 block text-[11px] text-slate-500">${Number(item.unitCount)||0} unit tersimpan</span></div><div class="flex shrink-0 gap-2"><button data-open-backup="${esc(item.id)}" class="flex-1 rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-600 sm:flex-none">Buka Laporan</button><button data-delete-backup="${esc(item.id)}" aria-label="Hapus ${esc(reportBackupName(item))}" class="rounded-lg border border-rose-500/30 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-900">Hapus</button></div></article>`).join('');
+    list.innerHTML=rows.map((item,index)=>`<article class="flex flex-col gap-3 rounded-xl border ${index===0?'border-emerald-400/70 bg-gradient-to-r from-emerald-950/70 via-slate-900 to-slate-900 shadow-lg shadow-emerald-950/30':'border-slate-700 bg-slate-950/80'} p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><b class="text-sm font-bold ${index===0?'text-emerald-200':'text-slate-200'}">${esc(reportBackupName(item))}</b>${index===0?'<span class="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-300">Terbaru</span>':''}</div><span class="mt-1 block text-xs text-slate-300">${esc(backupDateLabel(item.createdAt))}</span><span class="mt-1 block text-[11px] text-slate-500">${Number(item.unitCount)||0} unit tersimpan</span></div><div class="flex shrink-0 gap-2"><button data-open-backup="${esc(item.id)}" class="flex-1 rounded-lg bg-sky-700 px-4 py-2 text-xs font-bold text-white hover:bg-sky-600 sm:flex-none">Buka Laporan</button><button data-delete-backup="${esc(item.id)}" aria-label="Hapus ${esc(reportBackupName(item))}" class="rounded-lg border border-rose-500/30 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-900">Hapus</button></div></article>`).join('');
     list._backupRows=rows;
   }catch(err){
     backupHistoryCount.textContent='Gagal memuat';
     list.innerHTML='<p class="rounded-xl border border-rose-500/30 bg-rose-950/30 p-4 text-center text-sm text-rose-300">Gagal memuat backup. Periksa koneksi atau izin Firebase.</p>';
   }
 }
-clearReportBackupsButton.addEventListener('click',async()=>{if(!navigator.onLine)return toast('Koneksi internet diperlukan untuk menghapus backup.');if(!confirm('Hapus semua riwayat backup laporan? Tindakan ini tidak dapat dibatalkan.'))return;clearReportBackupsButton.disabled=true;try{await reportBackupsRef.remove();selectedBackupText='';selectedBackupId='';$('backupPreviewWrap').classList.add('hidden');toast('Semua riwayat backup telah dihapus.');await loadReportBackups()}catch(err){clearReportBackupsButton.disabled=false;toast('Gagal menghapus riwayat backup. Periksa koneksi atau izin Firebase.')}});
-$('backupList').addEventListener('click',async e=>{const deleteButton=e.target.closest('[data-delete-backup]');if(deleteButton){const id=deleteButton.dataset.deleteBackup;if(!confirm('Hapus backup laporan ini? Tindakan ini tidak dapat dibatalkan.'))return;deleteButton.disabled=true;try{await reportBackupsRef.child(id).remove();if(selectedBackupId===id){selectedBackupText='';selectedBackupId='';$('backupPreviewWrap').classList.add('hidden')}toast('Backup laporan dihapus.');await loadReportBackups()}catch(err){toast('Gagal menghapus backup. Periksa koneksi atau izin Firebase.')}return}const b=e.target.closest('[data-open-backup]');if(!b)return;const item=($('backupList')._backupRows||[]).find(x=>x.id===b.dataset.openBackup);if(!item)return;selectedBackupId=item.id;selectedBackupText=String(item.report||'');$('backupPreviewTitle').textContent=reportBackupName(item);$('backupPreview').value=selectedBackupText;$('backupPreviewWrap').classList.remove('hidden');await loadReportBackups(true);$('backupPreview').value=selectedBackupText;$('backupPreviewWrap').classList.remove('hidden')});
- $('backupList').addEventListener('click',async e=>{const deleteButton=e.target.closest('[data-delete-backup]');if(deleteButton){const id=deleteButton.dataset.deleteBackup;if(!confirm('Hapus backup laporan ini? Tindakan ini tidak dapat dibatalkan.'))return;deleteButton.disabled=true;try{await reportBackupsRef.child(id).remove();if(selectedBackupId===id){selectedBackupText='';selectedBackupId='';$('backupPreview').value='';$('backupPreviewWrap').classList.add('hidden')}toast('Backup laporan dihapus.');await loadReportBackups()}catch(err){toast('Gagal menghapus backup. Periksa koneksi atau izin Firebase.')}return}const b=e.target.closest('[data-open-backup]');if(!b)return;const item=($('backupList')._backupRows||[]).find(x=>x.id===b.dataset.openBackup);if(!item)return;selectedBackupId=item.id;selectedBackupText=String(item.report||'');$('backupPreviewTitle').textContent=reportBackupName(item);$('backupPreview').value=selectedBackupText;$('backupPreviewWrap').classList.remove('hidden');requestAnimationFrame(()=>$('backupPreviewWrap').scrollIntoView({behavior:'smooth',block:'nearest'}))});
-closeBackupPreviewButton.addEventListener('click',()=>{selectedBackupText='';selectedBackupId='';$('backupPreview').value='';$('backupPreviewWrap').classList.add('hidden')});
-$('copySelectedBackup').addEventListener('click',()=>{if(selectedBackupText)copyText(selectedBackupText)});
+clearReportBackupsButton.addEventListener('click',async()=>{if(!navigator.onLine)return toast('Koneksi internet diperlukan untuk menghapus backup.');if(!confirm('Hapus semua riwayat backup laporan? Tindakan ini tidak dapat dibatalkan.'))return;clearReportBackupsButton.disabled=true;try{await reportBackupsRef.remove();toast('Semua riwayat backup telah dihapus.');await loadReportBackups()}catch(err){clearReportBackupsButton.disabled=false;toast('Gagal menghapus riwayat backup. Periksa koneksi atau izin Firebase.')}});
+$('backupList').addEventListener('click',async e=>{
+  const deleteButton=e.target.closest('[data-delete-backup]');
+  if(deleteButton){
+    const id=deleteButton.dataset.deleteBackup;
+    if(!confirm('Hapus backup laporan ini? Tindakan ini tidak dapat dibatalkan.'))return;
+    deleteButton.disabled=true;
+    try{await reportBackupsRef.child(id).remove();toast('Backup laporan dihapus.');await loadReportBackups()}
+    catch(err){deleteButton.disabled=false;toast('Gagal menghapus backup. Periksa koneksi atau izin Firebase.')}
+    return;
+  }
+  const openButton=e.target.closest('[data-open-backup]');
+  if(!openButton)return;
+  const reportUrl=new URL('backup-report.html',location.href);
+  reportUrl.searchParams.set('id',openButton.dataset.openBackup);
+  const reportWindow=window.open(reportUrl.href,'_blank');
+  if(!reportWindow)toast('Halaman laporan diblokir browser. Izinkan pop-up lalu coba lagi.');
+});
 
 $('resetShift').addEventListener('click',async()=>{if(!confirm('Reset semua ceklis unit bergerak dan retase ke 0? Status unit tidak berubah.'))return;try{const u={};units.forEach(x=>{u[`${x.id}/moving`]=false;u[`${x.id}/movingOrder`]=null;u[`${x.id}/movingTime`]=null;u[`${x.id}/checked`]=null;u[`${x.id}/retase`]=0;u[`${x.id}/retaseTimes`]=[]});localStorage.setItem(COUNTER_KEY,'0');if(Object.keys(u).length){await ref.update(u);if(navigator.onLine)await Promise.all([remoteRef.update(u),remoteCounterRef.set(0)])}else if(navigator.onLine)await remoteCounterRef.set(0);toast(navigator.onLine?'Retase dan unit bergerak direset.':'Reset tersimpan di perangkat; menunggu koneksi.')}catch(err){toast('Reset gagal: '+(err.message||'periksa koneksi atau izin Firebase.'))}});$('search').addEventListener('input',render);$('withRetase').addEventListener('change',updateReports);document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.className=`filter px-2 py-1 rounded-md ${x===b?'bg-slate-800':'text-slate-400'}`);render()}));document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{const r=updateReports();copyText(clipboardHeader()+({MOVING:r.movingText,NOTE:r.noteText,STATIONARY:r.stationaryText,READY:r.readyText,BREAKDOWN:r.bdText,ALL:r.fullText})[b.dataset.copy])}));
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script></body></html>

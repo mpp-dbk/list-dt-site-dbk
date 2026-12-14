@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>Laporan Backup — SITE DBK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}</script>
+  <style>html,body{min-height:100%;margin:0}body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}button,textarea{font-size:16px!important;touch-action:manipulation}</style>
+</head>
+<body class="bg-slate-950 font-sans text-slate-100 antialiased">
+  <main class="mx-auto min-h-screen w-full max-w-2xl px-3 py-4 sm:px-5">
+    <header class="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <div>
+        <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">LIST DT · SITE DBK</p>
+        <h1 id="reportTitle" class="mt-1 text-lg font-extrabold">Laporan Backup</h1>
+        <p id="reportDate" class="mt-1 text-xs text-slate-400">Memuat laporan...</p>
+      </div>
+      <button id="closePage" class="shrink-0 rounded-lg bg-slate-700 px-3 py-2 text-xs font-semibold">Tutup</button>
+    </header>
+    <section class="rounded-2xl border border-emerald-500/30 bg-slate-900 p-3 sm:p-4">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-emerald-300">Salinan Laporan Lengkap</h2>
+        <button id="copyReport" class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-40" disabled>Salin Laporan</button>
+      </div>
+      <textarea id="reportContent" readonly rows="24" placeholder="Laporan sedang dimuat..." class="w-full resize-y rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-200"></textarea>
+      <p id="status" role="status" class="mt-2 text-xs text-slate-400">Menghubungkan ke penyimpanan backup...</p>
+    </section>
+  </main>
+  <script>
+    firebase.initializeApp({databaseURL:'https://database-d201a-default-rtdb.firebaseio.com'});
+    const reportId=new URLSearchParams(location.search).get('id');
+    const reportRef=firebase.database().ref('dt-dbks/reportBackups');
+    const $=id=>document.getElementById(id);
+    let reportText='';
+    function formatDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?'Waktu tidak diketahui':new Intl.DateTimeFormat('id-ID',{dateStyle:'full',timeStyle:'medium',hour12:false,timeZone:'Asia/Makassar'}).format(date)+' WITA'}
+    function nameFor(item){if(item.name)return item.name;const date=new Date(item.createdAt);return `Laporan (${Number.isNaN(date.getTime())?'tanggal tidak diketahui':new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'Asia/Makassar'}).format(date)})`}
+    async function loadReport(){
+      if(!reportId){$('status').textContent='ID laporan tidak ditemukan pada alamat halaman.';return}
+      if(!navigator.onLine){$('status').textContent='Koneksi internet diperlukan untuk memuat laporan backup.';return}
+      try{
+        const snapshot=await reportRef.child(reportId).once('value');
+        if(!snapshot.exists()){$('status').textContent='Laporan backup tidak ditemukan atau sudah dihapus.';return}
+        const item=snapshot.val()||{};
+        reportText=String(item.report||'');
+        $('reportTitle').textContent=nameFor(item);
+        $('reportDate').textContent=formatDate(item.createdAt);
+        $('reportContent').value=reportText;
+        $('copyReport').disabled=!reportText;
+        $('status').textContent=reportText?'Laporan lengkap siap disalin.': 'Backup ini tidak berisi teks laporan.';
+      }catch(error){$('status').textContent='Gagal memuat laporan. Periksa koneksi atau izin Firebase.'}
+    }
+    $('copyReport').addEventListener('click',async()=>{
+      if(!reportText)return;
+      try{await navigator.clipboard.writeText(reportText)}
+      catch(error){const field=$('reportContent');field.focus();field.select();document.execCommand('copy')}
+      $('status').textContent='Laporan berhasil disalin.';
+    });
+    $('closePage').addEventListener('click',()=>{if(history.length>1)history.back();else window.close()});
+    loadReport();
+  </script>
+</body>
+</html>

@@ -6,6 +6,7 @@ const webDir = path.join(root, 'www');
 const files = [
   'index.html',
   'backup-history.html',
+  'backup-report.html',
   'manifest.webmanifest',
   'sw.js',
   'icon-192.png',
