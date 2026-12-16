@@ -78,7 +78,7 @@
       if(openButton){
         const reportUrl=new URL('backup-report.html',location.href);
         reportUrl.searchParams.set('id',openButton.dataset.open);
-        if(!window.open(reportUrl.href,'_blank'))toast('Halaman laporan diblokir browser. Izinkan pop-up lalu coba lagi.');
+        location.assign(reportUrl.href);
         return;
       }
       const deleteButton=event.target.closest('[data-delete]');
