@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mpp-dbk-shell-v3';
+const CACHE_NAME = 'mpp-dbk-shell-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 const RUNTIME_ASSETS = [
   'https://cdn.tailwindcss.com',
