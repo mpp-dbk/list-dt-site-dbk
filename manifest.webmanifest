@@ -1,15 +1,25 @@
 {
-  "name": "LIST DT - SITE DBK",
-  "short_name": "LIST DT",
-  "description": "Daftar armada DT Site DBK dengan penyimpanan offline dan sinkronisasi Firebase.",
+  "name": "MPP-DBK — LIST DT SITE DBK",
+  "short_name": "MPP-DBK",
+  "description": "Daftar armada DT Site DBK dengan sinkronisasi Firebase dan dukungan offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#020617",
+  "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "orientation": "portrait",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
