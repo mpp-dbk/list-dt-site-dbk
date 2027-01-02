@@ -8,6 +8,9 @@ on:
       - main
     paths:
       - 'index.html'
+      - 'backup-history.html'
+      - 'backup-report.html'
+      - 'scripts/**'
       - 'manifest.webmanifest'
       - 'icon-192.png'
       - 'icon-512.png'
@@ -35,19 +38,20 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Prepare web assets
-        run: |
-          mkdir -p www
-          cp index.html manifest.webmanifest icon-192.png icon-512.png sw.js www/
-
       - name: Install dependencies
         run: npm install
+
+      - name: Prepare web assets
+        run: npm run prepare:www
 
       - name: Add Android platform
         run: npx cap add android
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Apply repository app icon
+        run: node scripts/apply-android-icon.js
 
       - name: Build APK
         run: |

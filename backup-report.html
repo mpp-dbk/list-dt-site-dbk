@@ -60,7 +60,7 @@
       catch(error){const field=$('reportContent');field.focus();field.select();document.execCommand('copy')}
       $('status').textContent='Laporan berhasil disalin.';
     });
-    $('closePage').addEventListener('click',()=>{if(history.length>1)history.back();else window.close()});
+    $('closePage').addEventListener('click',()=>{if(history.length>1)history.back();else location.assign('backup-history.html')});
     loadReport();
   </script>
 </body>

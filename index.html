@@ -110,8 +110,7 @@ $('backupList').addEventListener('click',async e=>{
   if(!openButton)return;
   const reportUrl=new URL('backup-report.html',location.href);
   reportUrl.searchParams.set('id',openButton.dataset.openBackup);
-  const reportWindow=window.open(reportUrl.href,'_blank');
-  if(!reportWindow)toast('Halaman laporan diblokir browser. Izinkan pop-up lalu coba lagi.');
+  location.assign(reportUrl.href);
 });
 
 $('resetShift').addEventListener('click',async()=>{if(!confirm('Reset semua ceklis unit bergerak dan retase ke 0? Status unit tidak berubah.'))return;try{const u={};units.forEach(x=>{u[`${x.id}/moving`]=false;u[`${x.id}/movingOrder`]=null;u[`${x.id}/movingTime`]=null;u[`${x.id}/checked`]=null;u[`${x.id}/retase`]=0;u[`${x.id}/retaseTimes`]=[]});localStorage.setItem(COUNTER_KEY,'0');if(Object.keys(u).length){await ref.update(u);if(navigator.onLine)await Promise.all([remoteRef.update(u),remoteCounterRef.set(0)])}else if(navigator.onLine)await remoteCounterRef.set(0);toast(navigator.onLine?'Retase dan unit bergerak direset.':'Reset tersimpan di perangkat; menunggu koneksi.')}catch(err){toast('Reset gagal: '+(err.message||'periksa koneksi atau izin Firebase.'))}});$('search').addEventListener('input',render);$('withRetase').addEventListener('change',updateReports);document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('.filter').forEach(x=>x.className=`filter px-2 py-1 rounded-md ${x===b?'bg-slate-800':'text-slate-400'}`);render()}));document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{const r=updateReports();copyText(clipboardHeader()+({MOVING:r.movingText,NOTE:r.noteText,STATIONARY:r.stationaryText,READY:r.readyText,BREAKDOWN:r.bdText,ALL:r.fullText})[b.dataset.copy])}));
